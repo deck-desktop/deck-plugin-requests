@@ -50,6 +50,7 @@ import { runRequest, withScriptEnv } from "./httprun";
 import { PM_REFERENCE, SNIPPETS, SANDBOX_NOTE } from "./scriptdocs";
 import { loadHttpSession, saveHttpSession } from "./httpsession";
 import { COMMON_HEADERS, QUICK_HEADERS } from "./headers";
+import { useKept } from "./keep";
 
 type ReqTab = "params" | "headers" | "body" | "auth" | "scripts";
 
@@ -83,13 +84,13 @@ export default function Requests() {
   // filling in afterwards flashes the empty state and loses the active tab's scroll position.
   const [saved0] = useState(loadHttpSession);
 
-  const [col, setCol] = useState<Collections | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [col, setCol] = useKept<Collections | null>("col", null); // kept: a script env write can land while hidden
+  const [history, setHistory] = useKept<HistoryEntry[]>("history", []);
   const [tabs, setTabs] = useState<Tab[]>(saved0.tabs ?? []);
   const [activeId, setActiveId] = useState<string | null>(saved0.activeId ?? null);
-  const [reqTab, setReqTab] = useState<ReqTab>("params");
+  const [reqTab, setReqTab] = useKept<ReqTab>("reqTab", "params");
   const [rail, setRail] = useState<"collections" | "history">(saved0.rail === "history" ? "history" : "collections");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useKept("filter", "");
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set(saved0.collapsed ?? []));
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[]; alignRight?: boolean } | null>(null);
   const [respCollapsed, setRespCollapsed] = useState(false);
@@ -107,12 +108,12 @@ export default function Requests() {
   const [sideOpen, setSideOpen] = useState(false);
   const drawer = narrow && sideOpen;
 
-  // Per-tab, so switching tabs never loses a response.
-  const [results, setResults] = useState<Record<string, HttpResult>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [sending, setSending] = useState<Record<string, string>>({}); // tabId -> sendId
+  // Per-tab, so switching tabs never loses a response; kept (keep.ts) so neither does leaving the pane.
+  const [results, setResults] = useKept<Record<string, HttpResult>>("results", {});
+  const [errors, setErrors] = useKept<Record<string, string>>("errors", {});
+  const [sending, setSending] = useKept<Record<string, string>>("sending", {}); // tabId -> sendId
   // Pre/post script output, per tab so switching tabs keeps it alongside the response.
-  const [scriptRuns, setScriptRuns] = useState<Record<string, ScriptRun>>({});
+  const [scriptRuns, setScriptRuns] = useKept<Record<string, ScriptRun>>("scriptRuns", {});
 
   // invert: the response pane is BELOW its drag handle, so dragging down must shrink it.
   const [respHeight, respDrag] = useResize({ initial: 300, min: 90, max: 900, direction: "vertical", invert: true });
@@ -299,6 +300,7 @@ export default function Requests() {
     // Drop the response with the tab; keeping it would leak one result per tab ever opened.
     setResults((r) => { const { [id]: _a, ...rest } = r; return rest; });
     setErrors((e) => { const { [id]: _b, ...rest } = e; return rest; });
+    setScriptRuns((s) => { const { [id]: _c, ...rest } = s; return rest; });
   };
 
   const moveTab = (from: string, to: string) => {

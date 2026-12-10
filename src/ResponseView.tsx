@@ -1,6 +1,7 @@
 // The response half of the HTTP client: tab strip with the status line on the right, then
 // body / headers / cookies.
 import { useEffect, useState } from "react";
+import { useKept } from "./keep";
 import { Eye, Code2, ChevronDown, ChevronUp, XCircle, Loader2, Check, X, Download } from "lucide-react";
 import type { ScriptResult } from "./httpscript";
 import {
@@ -65,15 +66,15 @@ export default function ResponseView({
   /** Makes the header row double as the split's drag handle, as in the reference. */
   dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
 }) {
-  const [tab, setTab] = useState<Tab>("body");
+  const [tab, setTab] = useKept<Tab>("resp.tab", "body"); // kept across the pane unmounting (keep.ts)
   const [saved, setSaved] = useState("");
   const tests = runTests(scripts);
   const hasScripts = Boolean(scripts?.pre || scripts?.post);
   // The Tests tab only exists while a script ran. Sending a request without one would otherwise
   // leave the selection on a tab that is no longer in the strip: a blank pane, nothing highlighted.
   useEffect(() => { if (tab === "tests" && !hasScripts) setTab("body"); }, [tab, hasScripts]);
-  const [raw, setRaw] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [raw, setRaw] = useKept("resp.raw", false);
+  const [preview, setPreview] = useKept("resp.preview", false);
 
   if (busy) {
     return (
