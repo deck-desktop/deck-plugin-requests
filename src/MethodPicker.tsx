@@ -47,7 +47,7 @@ export default function MethodPicker({
         // Portalled to <body> and fixed, so a transformed or clipping ancestor cannot cut it off.
         <div
           ref={pop}
-          className="fixed z-50 w-56 animate-[menu-in_110ms_ease-out] rounded-[10px] border border-subtle p-1 shadow-2xl"
+          className="fixed z-50 w-56 animate-[menu-in_110ms_ease-out] rounded-[8px] border border-subtle p-1 shadow-2xl"
           style={{ background: "var(--bg-card)", left: at.left, top: at.top }}
         >
           {METHODS.map((m) => {

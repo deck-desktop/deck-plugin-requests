@@ -229,7 +229,7 @@ export default function VarInput({
 
 // The two completion popups, in Deck's menu shape. Positioned under the field rather than
 // portalled: they follow it as it scrolls with the grid, and close on blur anyway.
-const POP = "scroll-thin absolute left-0 top-full z-50 mt-1 max-h-56 w-80 animate-[menu-in_110ms_ease-out] overflow-y-auto rounded-[10px] border border-subtle p-1 shadow-2xl";
+const POP = "scroll-thin absolute left-0 top-full z-50 mt-1 max-h-56 w-80 animate-[menu-in_110ms_ease-out] overflow-y-auto rounded-[8px] border border-subtle p-1 shadow-2xl";
 const ITEM = "flex w-full items-baseline gap-2 rounded-[6px] px-2.5 py-1 text-left text-[12px] ";
 
 // ---- caret helpers ----------------------------------------------------------
