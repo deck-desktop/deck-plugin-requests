@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (2026-12-12)
+
+- The Requests tab keeps its responses and view while hidden.
+- Squarer corners on its menus, dialogs and cards, matching Deck 1.24.0.
+
 ## 1.2.1 (2026-11-12)
 
 - A workspace shared with a team catches up every 2 minutes, so a change missed while a connection
