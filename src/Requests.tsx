@@ -1138,7 +1138,7 @@ export default function Requests() {
         // Portalled, like Deck's own dialogs: a transformed ancestor would otherwise clip `fixed`.
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
              onClick={() => setExportAsk(null)}>
-          <div className="w-[400px] max-w-[90vw] overflow-hidden rounded-[12px] border border-subtle shadow-2xl"
+          <div className="w-[400px] max-w-[90vw] overflow-hidden rounded-[8px] border border-subtle shadow-2xl"
                style={{ background: "var(--bg-card)" }} onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pb-4 pt-5">
               <p className="text-[15px] font-semibold text-text-primary">
@@ -1620,7 +1620,7 @@ function EnvDialog({
       onClick={onClose}
     >
       <div
-        className="flex h-[70vh] w-[560px] max-w-[90vw] flex-col overflow-hidden rounded-[12px] border border-subtle shadow-2xl"
+        className="flex h-[70vh] w-[560px] max-w-[90vw] flex-col overflow-hidden rounded-[8px] border border-subtle shadow-2xl"
         style={{ background: "var(--bg-card)" }}
         onClick={(e) => e.stopPropagation()}
       >
