@@ -11,10 +11,14 @@ import { stopHttpSend } from "./httpsend";
 import { releaseWorker } from "./httpscript";
 import { startTeamSync, stopTeamSync } from "./teamlive";
 
-// Workspaces shared with a Deck team keep in step while the tab is closed too.
-void startTeamSync().catch((e) => console.warn("[requests] starting team sync failed", e));
+// Workspaces shared with a Deck team keep in step while the tab is closed too. On the PC only: the phone's frame
+// (where window.__deck.mobile is) imports this file for its Mobile view, and the PC is already the one syncing.
+if (!(window as unknown as { __deck?: { mobile?: unknown } }).__deck?.mobile) void startTeamSync().catch((e) => console.warn("[requests] starting team sync failed", e));
 
 export const PaneView = () => <Requests />;
+
+// Its tab on Deck's phone app: the collections, each request sent from its own screen (mobile/Mobile.tsx).
+export { Mobile } from "./mobile/Mobile";
 
 // Defaults only: a rebinding in Settings > Keybindings wins. Handled in Requests.tsx.
 export const keybindings = () => [
