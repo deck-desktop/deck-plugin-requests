@@ -1,4 +1,4 @@
-// One request on the phone: where it goes (its method and URL, variables left as written), Send where the thumb is, and
+// One request on the phone: where it goes and what it sends, to edit (MobileEdit.tsx), Send where the thumb is, and
 // what came back: the status, how long it took and how big it was, then its body (pretty when JSON, the picture when an
 // image), its headers and its tests. A send is the plugin's own (runSavedRequest, as the MCP's requests_send): the
 // request as saved, the active environment, its scripts, and what they set written back.
@@ -7,7 +7,7 @@ import { Send } from "lucide-react";
 import { Button } from "../../shim/mobile.js";
 import { bodyLanguage, envVars, formatBody, formatSize, mediaDataUri, responseMedia, substitute } from "../httpclient";
 import { runSavedRequest, type RunOutcome } from "../httprun";
-import { MethodTag } from "./Mobile";
+import { RequestHead } from "./MobileEdit";
 import { useStore } from "./store";
 
 /** What is drawn of a body: past this a phone only scrolls, so the rest is left to the PC. */
@@ -16,7 +16,7 @@ const tone = (s: number) => (s >= 500 ? "#f87171" : s >= 400 ? "#fbbf24" : s >= 
 type Tab = "body" | "headers" | "tests";
 
 export function MobileRequest({ id }: { id: string }) {
-  const { c, reload } = useStore();
+  const { c, reload, flush } = useStore();
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<RunOutcome | null>(null);
   const [tab, setTab] = useState<Tab>("body");
@@ -24,7 +24,8 @@ export function MobileRequest({ id }: { id: string }) {
   if (!req) return <p className="px-5 py-5 text-[14px] text-text-muted">{c ? "This request is gone." : "Reading…"}</p>;
   const send = async () => {
     setBusy(true);
-    try { setOut(await runSavedRequest(id)); } catch (e) { setOut({ result: null, pre: null, post: null, error: String((e as Error)?.message ?? e), envChanges: {}, envSaved: true }); }
+    // What is still being typed is saved first: the send is of the request as saved.
+    try { await flush(); setOut(await runSavedRequest(id)); } catch (e) { setOut({ result: null, pre: null, post: null, error: String((e as Error)?.message ?? e), envChanges: {}, envSaved: true }); }
     finally { setBusy(false); void reload(); }
   };
   const url = substitute(req.url, envVars(c!));
@@ -34,14 +35,7 @@ export function MobileRequest({ id }: { id: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        <div className="mx-4 mt-3 flex items-start gap-2 rounded-[14px] bg-panel px-3 py-3">
-          <MethodTag m={req.method} />
-          <span className="min-w-0 flex-1 select-text break-all font-mono text-[13px] text-text-primary">
-            {req.url || "No URL"}
-            {/* Where it goes with this environment, when the URL has variables in it. */}
-            {url !== req.url && <span className="mt-1 block text-[12px] text-text-muted">{url}</span>}
-          </span>
-        </div>
+        <RequestHead id={id} resolved={url} />
         {out?.error && <p className="mx-5 mt-3 select-text text-[13.5px] text-red-400">{out.error.replace(/^Error:\s*/, "")}</p>}
         {r && <>
           <div className="mx-5 mt-4 flex items-baseline gap-2 text-[13px] text-text-muted">

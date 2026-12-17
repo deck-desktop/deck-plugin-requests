@@ -1,21 +1,16 @@
 // The Requests plugin's tab on Deck's phone app (the `Mobile` export), drawn with Deck's phone kit (shim/mobile.js): the
-// active workspace and its environment, then its collections, each folder a screen of its own, each request opening a
+// active workspace and its environment, then its collections (or, while searching, every request that matches), each folder a screen of its own, each request opening a
 // screen to send it from (MobileRequest.tsx). It runs on the phone, in a sandboxed frame of Deck's phone app, from this
 // same plugin.js: the collections are the PC's file, and a send goes out from the PC (Deck's http_send), as on the PC.
-// Editing a request is the PC's for now.
+// A request's parts are edited from its screen (MobileEdit.tsx); its scripts stay the PC's.
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Check, Folder as FolderIcon, Layers, Variable } from "lucide-react";
+import { Check, Folder as FolderIcon, Layers, Search, Variable, X } from "lucide-react";
 import { Group, Row, Sheet, Stack, useNav } from "../../shim/mobile.js";
 import type { Collections } from "../httpclient";
-import { METHOD_HEX } from "../methods";
+import { MethodTag } from "./MobileEdit";
 import { MobileRequest } from "./MobileRequest";
 import { StoreProvider, useStore } from "./store";
-
-/** A request's method as the PC's tree shows it, in its colour. */
-export const MethodTag = ({ m }: { m: keyof typeof METHOD_HEX }) => (
-  <span className="w-[30px] shrink-0 text-center font-mono text-[10.5px] font-bold" style={{ color: METHOD_HEX[m] }}>{m === "DELETE" ? "DEL" : m === "OPTIONS" ? "OPT" : m}</span>
-);
 
 /** A folder's rows: its folders, then its requests, in the order the PC keeps; the collections when `folder` is null. */
 function Items({ c, folder }: { c: Collections; folder: string | null }) {
@@ -34,6 +29,21 @@ function Items({ c, folder }: { c: Collections; folder: string | null }) {
   return <Group title={folder === null ? "Collections" : undefined}>{rows}</Group>;
 }
 
+/** Every request in the active workspace whose name, URL or method has `q` in it, each with the folders it is in. */
+function Found({ c, q }: { c: Collections; q: string }) {
+  const nav = useNav();
+  const up = new Map(c.folders.flatMap((f) => f.children.map((id) => [id, f] as const)));
+  const path = (id: string) => { const out: string[] = []; for (let f = up.get(id); f; f = up.get(f.id)) out.unshift(f.name); return out; };
+  const want = q.trim().toLowerCase();
+  const hits = Object.values(c.requests)
+    .filter((r) => c.folders.some((f) => f.workspaceId === c.activeWorkspaceId && f.children.includes(r.id)))
+    .filter((r) => `${r.name} ${r.url} ${r.method}`.toLowerCase().includes(want));
+  if (!hits.length) return <p className="px-5 py-4 text-[14px] text-text-muted">No request matches “{q.trim()}”.</p>;
+  return <Group title={`${hits.length} found`}>{hits.map((r) => (
+    <Row key={r.id} icon={<MethodTag m={r.method} />} label={r.name} note={path(r.id).join(" › ") || r.url} onClick={() => nav.push(<MobileRequest id={r.id} />, r.name)} />
+  ))}</Group>;
+}
+
 function FolderScreen({ id }: { id: string }) {
   const { c } = useStore();
   return <div className="min-h-0 flex-1 overflow-y-auto pb-6">{c && <Items c={c} folder={id} />}</div>;
@@ -42,6 +52,7 @@ function FolderScreen({ id }: { id: string }) {
 function Home() {
   const { c, change } = useStore();
   const [picking, setPicking] = useState<"workspace" | "environment" | null>(null);
+  const [q, setQ] = useState("");
   if (!c) return <p className="px-5 py-5 text-[14px] text-text-muted">Reading the collections…</p>;
   const ws = c.workspaces.find((w) => w.id === c.activeWorkspaceId);
   const envs = c.environments.filter((e) => e.workspaceId === ws?.id);
@@ -49,11 +60,19 @@ function Home() {
   const pick = (f: (c: Collections) => Collections) => { setPicking(null); void change(f); };
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+      <div className="mx-4 mt-3 flex h-10 items-center gap-2 rounded-[10px] bg-panel px-3">
+        <Search size={15} className="shrink-0 text-text-muted" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a request" aria-label="Find a request" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-text-primary outline-none placeholder:text-text-muted" />
+        {q && <button aria-label="Clear the search" onClick={() => setQ("")} className="grid h-7 w-7 place-items-center rounded-full text-text-muted active:bg-white/10"><X size={15} /></button>}
+      </div>
+      {q.trim() ? <Found c={c} q={q} /> : <>
       <Group>
         {c.workspaces.length > 1 && <Row icon={<Layers size={19} />} label="Workspace" value={ws?.name ?? "None"} onClick={() => setPicking("workspace")} />}
         <Row icon={<Variable size={19} />} label="Environment" value={env?.name ?? "None"} onClick={() => setPicking("environment")} />
       </Group>
       <Items c={c} folder={null} />
+      </>}
       <AnimatePresence>
         {picking === "workspace" && (
           <Sheet title="Workspace" onClose={() => setPicking(null)}>
