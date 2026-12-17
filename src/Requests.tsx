@@ -17,7 +17,7 @@ import {
 import { subscribeTeams, teamsView, type TeamView } from "../shim/p2p.js";
 import { acknowledge, attachTab, canManage, endSharing, teamMe, teammateChange } from "./teamlive";
 import {
-  loadCollections, saveCollections, cancelRequest, envVars, newRequest, newId,
+  saveCollections, cancelRequest, envVars, newRequest, newId,
   loadHistory, saveHistory, paramsFromUrl, applyParamsToUrl, pathParamsFromUrl,
   newFolder, newWorkspace, moveNode, moveToRoot, subtree, parentOf,
   type Collections, type Request, type HttpResult, type BodyKind, type Workspace,
@@ -51,6 +51,7 @@ import { PM_REFERENCE, SNIPPETS, SANDBOX_NOTE } from "./scriptdocs";
 import { loadHttpSession, saveHttpSession } from "./httpsession";
 import { COMMON_HEADERS, QUICK_HEADERS } from "./headers";
 import { useKept } from "./keep";
+import { useCollectionsFile } from "./useCollectionsFile";
 
 type ReqTab = "params" | "headers" | "body" | "auth" | "scripts";
 
@@ -161,18 +162,15 @@ export default function Requests() {
     });
   };
 
-  useEffect(() => {
-    void loadCollections().then((c) => { setCol(c); pruneRestoredTabs(c); });
-    void loadHistory().then(setHistory);
-  }, []);
-
+  useEffect(() => { void loadHistory().then(setHistory); }, []);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useCollectionsFile((c) => { setCol(c); pruneRestoredTabs(c); }, () => saveTimer.current !== undefined);
   const update = (patch: (c: Collections) => Collections) => {
     setCol((c) => {
       if (!c) return c;
       const next = patch(c);
       clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => void saveCollections(next), 400);
+      saveTimer.current = setTimeout(() => { saveTimer.current = undefined; void saveCollections(next); }, 400);
       return next;
     });
   };
