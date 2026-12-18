@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { paint } from "./paint";
 import { DYNAMIC_VARS } from "./httpdynamic";
+import { acceptVar, matchVars, matchWhole, openToken, varEntries } from "./varcomplete";
 
 export default function VarInput({
   value, onChange, onEnter, vars, placeholder, className = "", readOnly, suggestions,
@@ -36,17 +37,11 @@ export default function VarInput({
 
   // Environment variables first (they resolve to a real value the user set), then the built-in
   // generators. Each carries the text shown on the right of its row: a value, or a description.
-  const entries = useMemo(() => {
-    const env = Object.keys(vars).sort().map((n) => ({ name: n, hint: vars[n], dynamic: false }));
-    const dyn = Object.entries(DYNAMIC_VARS).map(([n, d]) => ({ name: n, hint: d.description, dynamic: true }));
-    return [...env, ...dyn];
-  }, [vars]);
+  const entries = useMemo(() => varEntries(vars), [vars]);
 
   const matches = useMemo(() => {
-    if (!pop) return [];
-    const f = pop.filter.toLowerCase();
     // "$" alone lists every generator, which is how you discover them without knowing a name.
-    return entries.filter((e) => e.name.toLowerCase().startsWith(f));
+    return pop ? matchVars(entries, pop.filter) : [];
   }, [pop, entries]);
 
   // Whole-field completions (header names). Only offered while the caret is outside a {{ token,
@@ -54,9 +49,7 @@ export default function VarInput({
   const [plainOpen, setPlainOpen] = useState(false);
   const plain = useMemo(() => {
     if (!suggestions || pop) return [];
-    const v = value.trim().toLowerCase();
-    if (!v) return suggestions.slice(0, 12);
-    return suggestions.filter((sg) => sg.name.toLowerCase().startsWith(v) && sg.name.toLowerCase() !== v).slice(0, 12);
+    return matchWhole(suggestions, value);
   }, [suggestions, value, pop]);
 
   // Repaint only when the text differs from what's in the DOM. Rewriting innerHTML on every
@@ -108,11 +101,9 @@ export default function VarInput({
     onChange(text);
 
     // Opening a popup while the caret sits inside an unclosed {{ … .
-    const before = text.slice(0, caret);
-    const open = before.lastIndexOf("{{");
-    const inToken = open >= 0 && !before.slice(open).includes("}}");
-    setPop(inToken ? { filter: before.slice(open + 2).trim(), at: open } : null);
-    setPlainOpen(!inToken);
+    const token = openToken(text, caret);
+    setPop(token);
+    setPlainOpen(!token);
     setSel(0);
 
     repaint(el, caret);
@@ -123,15 +114,12 @@ export default function VarInput({
     if (!el || !pop) return;
     const text = el.textContent ?? "";
     const caret = getCaret(el);
-    // Swallow a "}}" the user (or the browser's bracket matching) already put after the caret,
-    // so accepting a suggestion never leaves "{{name}}}}".
-    const tail = text.slice(caret).replace(/^\s*\}\}/, "");
-    const next = `${text.slice(0, pop.at)}{{${name}}}${tail}`;
-    remember({ t: next, c: pop.at + name.length + 4 });
-    onChange(next);
+    const next = acceptVar(text, caret, pop.at, name);
+    remember({ t: next.text, c: next.caret });
+    onChange(next.text);
     setPop(null);
-    el.innerHTML = paint(next, known);
-    setCaret(el, pop.at + name.length + 4);
+    el.innerHTML = paint(next.text, known);
+    setCaret(el, next.caret);
   };
 
   const acceptPlain = (text: string) => {
